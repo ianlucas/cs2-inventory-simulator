@@ -12,6 +12,7 @@ import {
   CS2Economy,
   CS2ItemType,
   CS2RarityColor,
+  CS2ItemTeam,
   ensure
 } from "@ianlucas/cs2-lib";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,10 +21,13 @@ import {
   DEFAULT_VIEWER_EMBED_URL,
   getViewerClip,
   getViewerItemIds,
+  getViewerPose,
   isViewerIdSupported,
   isViewerItemSupported,
   toViewerItem,
+  VIEWER_AGENT_CT_POSE,
   VIEWER_AGENT_IDLE_CLIP,
+  VIEWER_AGENT_T_POSE,
   VIEWER_EGG_IDLE_CLIP,
   VIEWER_INSPECT_KINDS,
   VIEWER_PET_IDLE_CLIP
@@ -67,7 +71,18 @@ CS2Economy.load({
     { id: 63, type: CS2ItemType.Melee, rarityColor: CS2RarityColor.Common },
     { id: 64, type: CS2ItemType.Sticker, rarityColor: CS2RarityColor.Common },
     { id: 200, type: CS2ItemType.Sticker, rarityColor: CS2RarityColor.Common },
-    { id: 80, type: CS2ItemType.Agent, rarityColor: CS2RarityColor.Common },
+    {
+      id: 80,
+      type: CS2ItemType.Agent,
+      rarityColor: CS2RarityColor.Common,
+      team: CS2ItemTeam.T
+    },
+    {
+      id: 82,
+      type: CS2ItemType.Agent,
+      rarityColor: CS2RarityColor.Common,
+      team: CS2ItemTeam.CT
+    },
     { id: 81, type: CS2ItemType.Patch, rarityColor: CS2RarityColor.Common },
     { id: 12, type: CS2ItemType.Patch, rarityColor: CS2RarityColor.Common },
     {
@@ -315,6 +330,30 @@ describe("getViewerClip", () => {
   });
 });
 
+describe("getViewerPose", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("stands an agent in its team's pose", () => {
+    expect(getViewerPose({ id: 80 })).toBe(VIEWER_AGENT_T_POSE);
+    expect(getViewerPose({ id: 82 })).toBe(VIEWER_AGENT_CT_POSE);
+  });
+
+  it("leaves a pet, a weapon or an unknown item in its own pose", () => {
+    expect(getViewerPose({ id: 90 })).toBeUndefined();
+    expect(getViewerPose({ id: 5 })).toBeUndefined();
+    expect(getViewerPose({ id: 7 })).toBeUndefined();
+  });
+
+  it("keeps the pose when the user prefers reduced motion, as it is still", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)"
+    }));
+    expect(getViewerPose({ id: 80 })).toBe(VIEWER_AGENT_T_POSE);
+  });
+});
+
 describe("buildViewerSrc", () => {
   it("uses the default viewer base URL and encodes the item", () => {
     const url = new URL(buildViewerSrc({ id: 7 }));
@@ -377,7 +416,7 @@ describe("buildViewerSrc", () => {
     );
   });
 
-  it("adds an agent's or a pet's idle to the item outside icon and capture mode", () => {
+  it("adds an agent's pose and idle, or a pet's idle, outside icon and capture mode", () => {
     const itemParam = (
       id: number,
       options?: Parameters<typeof buildViewerSrc>[1]
@@ -387,9 +426,17 @@ describe("buildViewerSrc", () => {
           new URL(buildViewerSrc({ id }, options)).searchParams.get("item")
         )
       );
-    expect(itemParam(80)).toEqual({ id: 80, clip: VIEWER_AGENT_IDLE_CLIP });
+    expect(itemParam(80)).toEqual({
+      id: 80,
+      pose: VIEWER_AGENT_T_POSE,
+      clip: VIEWER_AGENT_IDLE_CLIP
+    });
     expect(itemParam(90)).toEqual({ id: 90, clip: VIEWER_PET_IDLE_CLIP });
     expect(itemParam(80, { icon: true })).toEqual({ id: 80 });
+    expect(itemParam(80, { capture: true })).toEqual({
+      id: 80,
+      pose: VIEWER_AGENT_T_POSE
+    });
     expect(itemParam(90, { capture: true })).toEqual({ id: 90 });
   });
 });

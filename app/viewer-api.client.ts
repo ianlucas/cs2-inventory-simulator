@@ -5,7 +5,7 @@
 
 import { CS2BaseInventoryItem } from "@ianlucas/cs2-lib";
 import { pushKeepingLast } from "~/shared/misc";
-import { ViewerItemInput, toPlayingViewerItem, toViewerItem } from "~/viewer";
+import { ViewerItemInput, toShownViewerItem, toViewerItem } from "~/viewer";
 
 /**
  * The viewer's postMessage namespace.
@@ -25,8 +25,9 @@ export const VIEWER_LOG_LIMIT = 32;
 const VIEWER_LOG_PREFIXES = { received: "← ", seen: "", sent: "→ " };
 
 /**
- * The subset of a CS2BaseInventoryItem the viewer reads, plus the animation
- * clip an agent or a pet plays, the same shape as the `?item=` query parameter.
+ * The subset of a CS2BaseInventoryItem the viewer reads, plus the clip an agent
+ * stands in and the animation clip an agent or a pet plays, the same shape as
+ * the `?item=` query parameter.
  */
 export type ViewerItem = Pick<
   CS2BaseInventoryItem,
@@ -40,7 +41,7 @@ export type ViewerItem = Pick<
   | "patches"
   | "style"
   | "upgradeLevel"
-> & { clip?: string };
+> & { pose?: string; clip?: string };
 
 /**
  * What the viewer canvas is editing: a sticker, the charm (whose index is always
@@ -244,8 +245,11 @@ export class ViewerApi extends EventTarget {
   item: ViewerItem | undefined;
 
   private readonly iframe: HTMLIFrameElement;
-  /** Icon and capture viewers show still frames, so their items play no clip. */
-  private readonly still: boolean;
+  /**
+   * Icon and capture viewers show still frames, so their items play no clip;
+   * an icon also keeps the icon's pose.
+   */
+  private readonly mode: { icon: boolean; capture: boolean };
   private destroyed = false;
   private queue: (() => void)[] = [];
   private readyWaiters: {
@@ -271,8 +275,10 @@ export class ViewerApi extends EventTarget {
     const src = new URL(iframe.src, window.location.href);
     this.origin = options?.origin ?? src.origin;
     this.item = parseViewerItem(src.searchParams.get("item"));
-    this.still =
-      src.searchParams.has("icon") || src.searchParams.has("capture");
+    this.mode = {
+      icon: src.searchParams.has("icon"),
+      capture: src.searchParams.has("capture")
+    };
     window.addEventListener("message", this.onMessage);
     iframe.addEventListener("load", this.onLoad);
     this.solicitReady();
@@ -323,7 +329,7 @@ export class ViewerApi extends EventTarget {
   }
 
   setItem(item: ViewerItemInput): void {
-    this.item = this.still ? toViewerItem(item) : toPlayingViewerItem(item);
+    this.item = toShownViewerItem(item, this.mode);
     this.send("setItem", { item: this.item });
   }
 

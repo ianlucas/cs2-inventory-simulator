@@ -3,9 +3,18 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { CS2Economy, CS2ItemType, CS2RarityColor } from "@ianlucas/cs2-lib";
+import {
+  CS2Economy,
+  CS2ItemType,
+  CS2RarityColor,
+  CS2ItemTeam
+} from "@ianlucas/cs2-lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildViewerSrc, VIEWER_AGENT_IDLE_CLIP } from "./viewer";
+import {
+  buildViewerSrc,
+  VIEWER_AGENT_IDLE_CLIP,
+  VIEWER_AGENT_T_POSE
+} from "./viewer";
 import {
   VIEWER_LOG_LIMIT,
   ViewerApi,
@@ -15,7 +24,12 @@ import {
 CS2Economy.load({
   items: [
     { id: 5, type: CS2ItemType.Weapon, rarityColor: CS2RarityColor.Common },
-    { id: 80, type: CS2ItemType.Agent, rarityColor: CS2RarityColor.Common }
+    {
+      id: 80,
+      type: CS2ItemType.Agent,
+      rarityColor: CS2RarityColor.Common,
+      team: CS2ItemTeam.T
+    }
   ]
 });
 
@@ -59,18 +73,26 @@ afterEach(() => {
 });
 
 describe("ViewerApi.setItem", () => {
-  it("sends an agent with its idle", () => {
+  it("sends an agent in its pose, with its idle", () => {
     const api = attach();
     api.setItem({ id: 80 });
-    expect(api.item).toEqual({ id: 80, clip: VIEWER_AGENT_IDLE_CLIP });
+    expect(api.item).toEqual({
+      id: 80,
+      pose: VIEWER_AGENT_T_POSE,
+      clip: VIEWER_AGENT_IDLE_CLIP
+    });
   });
 
-  it("sends an agent still to an icon or capture viewer", () => {
-    for (const options of [{ icon: true }, { capture: true }]) {
-      const api = attach(options);
-      api.setItem({ id: 80 });
-      expect(api.item).toEqual({ id: 80 });
-    }
+  it("sends an agent still in its pose to a capture viewer", () => {
+    const api = attach({ capture: true });
+    api.setItem({ id: 80 });
+    expect(api.item).toEqual({ id: 80, pose: VIEWER_AGENT_T_POSE });
+  });
+
+  it("sends an agent in its icon's pose to an icon viewer", () => {
+    const api = attach({ icon: true });
+    api.setItem({ id: 80 });
+    expect(api.item).toEqual({ id: 80 });
   });
 });
 
