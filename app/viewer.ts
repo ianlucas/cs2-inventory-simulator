@@ -9,6 +9,7 @@ import {
   CS2EconomyItem,
   CS2InventoryItem,
   CS2ItemAppearanceOptions,
+  CS2Team,
   getItemAppearance
 } from "@ianlucas/cs2-lib";
 import { prefersReducedMotion } from "~/reduced-motion";
@@ -18,6 +19,10 @@ export const DEFAULT_VIEWER_EMBED_URL = "https://3d.cstrike.app/view";
 
 export const VIEWER_AGENT_IDLE_CLIP =
   "ui_anims/additive_anims/t/t_idle_layer01";
+// Inventory-icon poses that face the camera with empty hands; the agents' own
+// icon poses are turned for the icon camera or grip a weapon that isn't drawn.
+export const VIEWER_AGENT_T_POSE = "ui_anims/inventory_pose/t/cu_t_pose04";
+export const VIEWER_AGENT_CT_POSE = "ui_anims/inventory_pose/ct/cu_ct_pose05";
 export const VIEWER_PET_IDLE_CLIP = "chicken/world/chick_idle01";
 export const VIEWER_EGG_IDLE_CLIP = "egg/chick_egg_idle_phase02";
 
@@ -191,6 +196,17 @@ export function toViewerItem(
     : getItemAppearance(item, options);
 }
 
+/** The clip an agent stands in, by its team; other items keep their own pose. */
+export function getViewerPose(item: ViewerItemInput): string | undefined {
+  const economyItem = getEconomyItem(item);
+  if (economyItem === undefined || !economyItem.isAgent()) {
+    return undefined;
+  }
+  return economyItem.teams?.includes(CS2Team.T)
+    ? VIEWER_AGENT_T_POSE
+    : VIEWER_AGENT_CT_POSE;
+}
+
 export function getViewerClip(item: ViewerItemInput): string | undefined {
   const economyItem = getEconomyItem(item);
   if (economyItem === undefined || prefersReducedMotion()) {
@@ -203,10 +219,31 @@ export function getViewerClip(item: ViewerItemInput): string | undefined {
   return undefined;
 }
 
-export function toPlayingViewerItem(item: ViewerItemInput): ViewerItem {
+/** The item in its pose, still, as a capture shows it. */
+export function toPosedViewerItem(item: ViewerItemInput): ViewerItem {
   const viewerItem = toViewerItem(item);
+  const pose = getViewerPose(item);
+  return pose === undefined ? viewerItem : { ...viewerItem, pose };
+}
+
+/** The item in its pose, playing its clip over it. */
+export function toPlayingViewerItem(item: ViewerItemInput): ViewerItem {
+  const viewerItem = toPosedViewerItem(item);
   const clip = getViewerClip(item);
   return clip === undefined ? viewerItem : { ...viewerItem, clip };
+}
+
+/**
+ * The item as a viewer shows it: an icon keeps the icon's pose, a capture
+ * stands in its pose without playing, and anything else plays its clip.
+ */
+export function toShownViewerItem(
+  item: ViewerItemInput,
+  mode: { icon?: boolean; capture?: boolean } = {}
+): ViewerItem {
+  if (mode.icon === true) return toViewerItem(item);
+  if (mode.capture === true) return toPosedViewerItem(item);
+  return toPlayingViewerItem(item);
 }
 
 export function buildViewerSrc(
@@ -222,10 +259,9 @@ export function buildViewerSrc(
 ): string {
   const url = new URL(options?.embedUrl ?? DEFAULT_VIEWER_EMBED_URL);
   if (item !== undefined) {
-    const still = options?.icon === true || options?.capture === true;
     url.searchParams.set(
       "item",
-      JSON.stringify(still ? toViewerItem(item) : toPlayingViewerItem(item))
+      JSON.stringify(toShownViewerItem(item, options))
     );
   }
   if (options?.key !== undefined) {
