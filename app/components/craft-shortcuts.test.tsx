@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { CS2Economy, CS2Inventory, ensure } from "@ianlucas/cs2-lib";
+import { act, cloneElement } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { loadEconomy, setupTestRoot } from "~/test-utils";
 import { DetachCharmAddPack } from "./detach-charm";
@@ -98,5 +99,15 @@ describe.each(shortcuts)("$name", ({ element, item }) => {
     rules.craftHideId = [item.id];
     render();
     expect(view.container.innerHTML).toBe("");
+  });
+
+  test("clamps the chosen amount when the max quantity shrinks", () => {
+    render();
+    const buttons = () => Array.from(view.container.querySelectorAll("button"));
+    act(() => ensure(buttons().find((b) => b.textContent === "1")).click());
+    act(() => ensure(buttons().find((b) => b.textContent === "5")).click());
+    rules.inventoryMaxItems = 3;
+    expect(() => view.render(cloneElement(element))).not.toThrow();
+    expect(buttons()[0].textContent).toBe("3");
   });
 });

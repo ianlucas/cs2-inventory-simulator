@@ -88,6 +88,7 @@ export function SealItemStickerAddSlab({
     slabToolItem,
     SLAB_MAX_QUANTITY
   );
+  const quantity = Math.min(Number(amount), maxQuantity);
 
   function handleClose() {
     toggleIsCrafting();
@@ -115,7 +116,7 @@ export function SealItemStickerAddSlab({
     <div className="mr-2 flex items-center gap-2 border-r border-r-white/10 pr-4">
       <Select
         direction="up"
-        value={amount}
+        value={String(quantity)}
         onChange={setAmount}
         options={range(maxQuantity).map((n) => ({
           value: (n + 1).toString()
@@ -137,7 +138,7 @@ export function SealItemStickerAddSlab({
           />
           <ItemEditor
             className="px-4"
-            defaultQuantity={Number(amount)}
+            defaultQuantity={quantity}
             item={slabToolItem}
             maxQuantity={maxQuantity}
             onChange={setAttributes}
