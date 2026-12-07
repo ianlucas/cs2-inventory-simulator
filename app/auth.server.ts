@@ -10,9 +10,12 @@ import { ApiStrategy } from "./api-strategy.server";
 import { findUniqueUser } from "./models/user.server";
 import { SteamStrategy } from "./steam-strategy.server";
 
-export const authenticator = new Authenticator<string>();
-
-authenticator.use(new SteamStrategy(), "steam").use(new ApiStrategy(), "api");
+export const authenticator = new Authenticator({
+  strategies: {
+    steam: new SteamStrategy(),
+    api: new ApiStrategy()
+  }
+});
 
 export async function getUserIdFromRequest(request: Request) {
   const session = await getSession(request.headers.get("cookie"));
