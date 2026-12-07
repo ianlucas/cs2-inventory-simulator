@@ -21,8 +21,6 @@ type ApiStrategyVerifyOptions = {
 };
 
 export class ApiStrategy extends Strategy<string, ApiStrategyVerifyOptions> {
-  name = "api";
-
   constructor() {
     super(
       async ({ userId }) =>
@@ -46,6 +44,6 @@ export class ApiStrategy extends Strategy<string, ApiStrategyVerifyOptions> {
       fail("Expired token.");
     }
     await clearAuthTokens(details.userId);
-    return await this.verify({ userId: details.userId, request });
+    return await this.callback({ userId: details.userId, request });
   }
 }
