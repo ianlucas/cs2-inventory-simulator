@@ -25,12 +25,9 @@ type RowData = RankingData["rows"][number];
 
 const ROW_ANIMATION_STAGGER_MS = 60;
 
-// Rank, movement, avatar, name, best drop and profit, shared by the column
-// headers and the rows so they line up. The best drop hides on narrow screens.
 const ROW_GRID =
   "grid grid-cols-[2.5rem_2.5rem_1.5rem_1fr_5rem] items-center gap-2 px-3 sm:grid-cols-[2.5rem_2.5rem_1.5rem_1fr_auto_5rem]";
 
-// This week takes the CT side of the in-game scoreboard, last week the T side.
 const RANKING_KINDS = {
   lastWeek: {
     accent: "text-t",
