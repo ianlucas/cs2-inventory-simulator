@@ -3,7 +3,11 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { faCaretDown, faCaretUp } from "@fortawesome/free-solid-svg-icons";
+import {
+  faCaretDown,
+  faCaretUp,
+  faUsers
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CS2Economy } from "@ianlucas/cs2-lib";
 import clsx from "clsx";
@@ -21,16 +25,26 @@ type RowData = RankingData["rows"][number];
 
 const ROW_ANIMATION_STAGGER_MS = 60;
 
+// Rank, movement, avatar, name, best drop and profit, shared by the column
+// headers and the rows so they line up. The best drop hides on narrow screens.
+const ROW_GRID =
+  "grid grid-cols-[2.5rem_2.5rem_1.5rem_1fr_5rem] items-center gap-2 px-3 sm:grid-cols-[2.5rem_2.5rem_1.5rem_1fr_auto_5rem]";
+
+// This week takes the CT side of the in-game scoreboard, last week the T side.
 const RANKING_KINDS = {
   lastWeek: {
-    emptyViewer: undefined,
-    glow: "from-sky-400/35 after:via-sky-300",
-    title: "CommunityLastWeek"
+    accent: "text-t",
+    panel:
+      "border-t-4 border-[rgb(214_180_45/0.562)] bg-linear-to-b from-[rgb(100_81_6/0.5)] via-[rgb(100_81_6/0.35)] to-[rgb(100_81_6/0.15)]",
+    title: "CommunityLastWeek",
+    viewer: "bg-[rgb(214_180_45/0.3)]"
   },
   thisWeek: {
-    emptyViewer: "CommunityNotRanked",
-    glow: "from-amber-400/35 after:via-amber-300",
-    title: "CommunityThisWeek"
+    accent: "text-ct",
+    panel:
+      "border-t-4 border-[rgb(48_147_234/0.679)] bg-linear-to-b from-[rgb(29_86_135/0.422)] via-[rgb(29_86_135/0.3)] to-[rgb(5_66_120/0.15)]",
+    title: "CommunityThisWeek",
+    viewer: "bg-[rgb(48_147_234/0.35)]"
   }
 } as const;
 
@@ -46,14 +60,14 @@ function RankBadge({ rank }: { rank: number }) {
   return medal !== undefined ? (
     <span
       className={clsx(
-        "font-display flex size-8 shrink-0 items-center justify-center bg-linear-to-b font-semibold [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]",
+        "font-display flex size-6 items-center justify-center bg-linear-to-b text-xs font-bold [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]",
         medal
       )}
     >
       {rank}
     </span>
   ) : (
-    <span className="font-display min-w-8 shrink-0 text-center text-sm text-neutral-400 tabular-nums">
+    <span className="font-display text-neutral-300 tabular-nums">
       {formatCompact(rank, lang)}
     </span>
   );
@@ -69,24 +83,20 @@ function RankMovement({
   const translate = useTranslate();
   const { lang } = usePreferences();
   const delta = previousRank === null ? undefined : previousRank - rank;
-  return (
-    <span className="font-display flex w-12 shrink-0 items-center justify-center text-xs font-semibold tabular-nums">
-      {delta === undefined ? (
-        <span className="text-sky-300">{translate("CommunityNew")}</span>
-      ) : delta > 0 ? (
-        <span className="flex items-center gap-0.5 text-green-400">
-          <FontAwesomeIcon className="h-3" icon={faCaretUp} />
-          {formatCompact(delta, lang)}
-        </span>
-      ) : delta < 0 ? (
-        <span className="flex items-center gap-0.5 text-red-400">
-          <FontAwesomeIcon className="h-3" icon={faCaretDown} />
-          {formatCompact(-delta, lang)}
-        </span>
-      ) : (
-        <span className="text-neutral-500">–</span>
-      )}
+  return delta === undefined ? (
+    <span className="text-sky-300">{translate("CommunityNew")}</span>
+  ) : delta > 0 ? (
+    <span className="flex items-center gap-0.5 text-green-400">
+      <FontAwesomeIcon className="h-3" icon={faCaretUp} />
+      {formatCompact(delta, lang)}
     </span>
+  ) : delta < 0 ? (
+    <span className="flex items-center gap-0.5 text-red-400">
+      <FontAwesomeIcon className="h-3" icon={faCaretDown} />
+      {formatCompact(-delta, lang)}
+    </span>
+  ) : (
+    <span className="text-neutral-500">–</span>
   );
 }
 
@@ -165,17 +175,15 @@ function RankingRow({
   animationIndex,
   hasMovement,
   isViewer,
-  rankedCount,
-  row
+  row,
+  viewerClassName
 }: {
   animationIndex: number;
   hasMovement: boolean;
   isViewer: boolean;
-  rankedCount?: number;
   row: RowData;
+  viewerClassName: string;
 }) {
-  const translate = useTranslate();
-  const { lang } = usePreferences();
   return (
     <li
       className="motion-safe:animate-community-row-in"
@@ -185,51 +193,36 @@ function RankingRow({
     >
       <a
         className={clsx(
-          "flex items-center gap-3 px-4 py-2 transition-colors hover:bg-white/10",
-          isViewer &&
-            "bg-orange-400/10 shadow-[inset_3px_0_0_var(--color-orange-400),inset_0_0_24px_color-mix(in_oklab,var(--color-orange-400)_15%,transparent)]"
+          ROW_GRID,
+          "py-1 text-sm transition-colors hover:bg-white/15",
+          isViewer && [viewerClassName, "font-bold"]
         )}
         href={`/profiles/${row.userId}`}
         rel="noopener noreferrer"
         target="_blank"
         {...getSoundProps({ hover: "submenu_rollover" })}
       >
-        <RankBadge rank={row.rank} />
-        {hasMovement && (
-          <RankMovement previousRank={row.previousRank} rank={row.rank} />
-        )}
+        <span className="flex justify-center">
+          <RankBadge rank={row.rank} />
+        </span>
+        <span className="font-display flex justify-center text-xs font-semibold tabular-nums">
+          {hasMovement && (
+            <RankMovement previousRank={row.previousRank} rank={row.rank} />
+          )}
+        </span>
         <img
           alt={row.name}
-          className="size-8 shrink-0 rounded-sm"
+          className="size-6 rounded-xs"
           draggable={false}
           src={row.avatar}
         />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="truncate text-sm text-white" title={row.name}>
-              {row.name}
-            </span>
-            {isViewer && (
-              <span className="font-display shrink-0 rounded-xs bg-orange-400 px-1 text-xs font-semibold text-black uppercase">
-                {translate("CommunityYou")}
-              </span>
-            )}
-          </span>
-          {rankedCount !== undefined && (
-            <span className="block truncate text-xs text-neutral-400">
-              {translate(
-                "CommunityRankOf",
-                format(row.rank, lang),
-                format(rankedCount, lang)
-              )}
-            </span>
-          )}
+        <span className="truncate text-white" title={row.name}>
+          {row.name}
         </span>
-        <BestDrop drop={row.bestDrop} payoutClassName="w-16 text-xs" />
-        <Profit
-          className="w-20 shrink-0 text-right text-sm"
-          value={row.profit}
-        />
+        <span className="hidden sm:flex">
+          <BestDrop drop={row.bestDrop} payoutClassName="w-14 text-xs" />
+        </span>
+        <Profit className="text-right" value={row.profit} />
       </a>
     </li>
   );
@@ -247,64 +240,77 @@ export function UnboxingLeagueRanking({
   ranking: RankingData;
 }) {
   const translate = useTranslate();
-  const { emptyViewer, glow, title } = RANKING_KINDS[kind];
+  const { lang } = usePreferences();
+  const { accent, panel, title, viewer: viewerClassName } = RANKING_KINDS[kind];
   const showMovement = kind === "thisWeek" && hasMovement;
   const isViewerOnTop =
     viewer != null && rows.some((row) => row.userId === viewer.userId);
   // Rankings slide in one after another, as do their rows.
   const firstAnimationIndex = order * (rows.length + 1);
-  const viewerNotice =
-    viewer === null
-      ? isViewerPrivate
-        ? "CommunityProfilePrivate"
-        : emptyViewer
-      : undefined;
 
   return (
-    <section>
-      <header
-        className={clsx(
-          "relative bg-radial-[ellipse_60%_100%_at_50%_100%] to-transparent px-4 pt-5 pb-4 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-linear-to-r after:from-transparent after:to-transparent",
-          glow
-        )}
-      >
-        <h2 className="font-display truncate text-center text-xl font-semibold text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]">
+    <section className={clsx("text-white", panel)}>
+      <header className="flex items-baseline justify-between px-3 pt-2 pb-1">
+        <h2
+          className={clsx("font-display text-lg font-bold uppercase", accent)}
+        >
           {translate(title)}
         </h2>
+        <span className="font-display flex items-center gap-1.5 text-xs text-neutral-400 tabular-nums">
+          <FontAwesomeIcon className="h-3" icon={faUsers} />
+          {format(rankedCount, lang)}
+        </span>
       </header>
-      <div className="overflow-hidden rounded-b-sm border border-t-0 border-white/10 bg-neutral-900/70 shadow-lg backdrop-blur-sm">
-        {rows.length > 0 ? (
-          <ol className="py-1">
-            {rows.map((row, rowIndex) => (
-              <RankingRow
-                animationIndex={firstAnimationIndex + rowIndex}
-                hasMovement={showMovement}
-                isViewer={row.userId === viewer?.userId}
-                key={row.userId}
-                row={row}
-              />
-            ))}
-            {viewer != null && !isViewerOnTop && (
+      <div
+        className={clsx(
+          ROW_GRID,
+          "font-display border-y border-white/10 bg-black/30 py-1 text-[11px] text-neutral-400 uppercase"
+        )}
+      >
+        <span className="text-center">#</span>
+        <span />
+        <span />
+        <span>{translate("CommunityPlayer")}</span>
+        <span className="hidden sm:block">
+          {translate("CommunityBestDrop")}
+        </span>
+        <span className="text-right">{translate("CommunityProfit")}</span>
+      </div>
+      {rows.length > 0 ? (
+        <ol className="[&>li:nth-child(even)]:bg-black/15">
+          {rows.map((row, rowIndex) => (
+            <RankingRow
+              animationIndex={firstAnimationIndex + rowIndex}
+              hasMovement={showMovement}
+              isViewer={row.userId === viewer?.userId}
+              key={row.userId}
+              row={row}
+              viewerClassName={viewerClassName}
+            />
+          ))}
+          {viewer != null && !isViewerOnTop && (
+            <>
+              <li className="h-px bg-white/20" />
               <RankingRow
                 animationIndex={firstAnimationIndex + rows.length}
                 hasMovement={showMovement}
                 isViewer
-                rankedCount={rankedCount}
                 row={viewer}
+                viewerClassName={viewerClassName}
               />
-            )}
-          </ol>
-        ) : (
-          <p className="px-4 py-6 text-center text-neutral-400">
-            {translate("CommunityEmpty")}
-          </p>
-        )}
-        {viewerNotice !== undefined && (
-          <p className="border-t border-white/10 px-4 py-3 text-center text-sm text-neutral-400">
-            {translate(viewerNotice)}
-          </p>
-        )}
-      </div>
+            </>
+          )}
+        </ol>
+      ) : (
+        <p className="px-3 py-6 text-center text-sm text-neutral-300">
+          {translate("CommunityEmpty")}
+        </p>
+      )}
+      {viewer === null && isViewerPrivate && (
+        <p className="border-t border-white/10 px-3 py-2 text-center text-xs text-neutral-400">
+          {translate("CommunityProfilePrivate")}
+        </p>
+      )}
     </section>
   );
 }
