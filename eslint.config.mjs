@@ -18,6 +18,19 @@ export default defineConfig(
     }
   },
   {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        Buffer: "readonly",
+        clearTimeout: "readonly",
+        fetch: "readonly",
+        process: "readonly",
+        setTimeout: "readonly",
+        WebSocket: "readonly"
+      }
+    }
+  },
+  {
     plugins: {
       "better-tailwindcss": eslintPluginBetterTailwindcss
     },
