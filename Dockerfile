@@ -25,7 +25,7 @@ FROM node:24-alpine
 ARG SOURCE_COMMIT
 ENV SOURCE_COMMIT=$SOURCE_COMMIT
 COPY ./prisma.config.ts ./package.json package-lock.json start.sh /app/
-COPY ./scripts/upload-sourcemaps.sh /app/scripts/
+COPY ./scripts/upload-sourcemaps.sh ./scripts/inspect-memory.mjs /app/scripts/
 COPY ./prisma /app/prisma
 COPY --from=production-dependencies-env /app/node_modules /app/node_modules
 COPY --from=build-env /app/build /app/build
