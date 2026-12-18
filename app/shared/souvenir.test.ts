@@ -18,7 +18,6 @@ import {
   getSouvenirAutographs,
   getSouvenirKeychains,
   getSouvenirSourceName,
-  getSouvenirSources,
   getSouvenirStickers,
   isSouvenirSelectionComplete,
   moveSouvenirStickerField,
@@ -35,7 +34,7 @@ const URBAN_DDPAT_ID = 66;
 const MUDDER_ID = 70;
 
 function sourcesOf(id: number) {
-  return getSouvenirSources(CS2Economy.getById(id));
+  return CS2Economy.getById(id).getSouvenirSources();
 }
 
 function indexOf(
@@ -88,14 +87,25 @@ test("the newest source is preselected", () => {
   const sources = sourcesOf(FENNEC_FOX_ID);
   const newest = sources[getNewestSouvenirSourceIndex(sources)];
   expect(newest.container).toBeUndefined();
-  expect(getSouvenirSourceName(newest)).toBe("IEM Cologne 2026");
+  expect(getSouvenirSourceName(newest)).toBe("PGL Singapore 2026");
 });
 
-test("PGL Singapore 2026 is not offered yet", () => {
-  const item = CS2Economy.getById(FENNEC_FOX_ID);
-  const singapore = ({ eventId }: CS2SouvenirSource) => eventId === 27;
-  expect(item.getSouvenirSources().some(singapore)).toBe(true);
-  expect(sourcesOf(FENNEC_FOX_ID).some(singapore)).toBe(false);
+test("PGL Singapore 2026 is crafted with a map from its map pool", () => {
+  const sources = sourcesOf(FENNEC_FOX_ID);
+  const singapore = sources[getNewestSouvenirSourceIndex(sources)];
+  expect(singapore.highlights).toHaveLength(0);
+  expect(singapore.mapStickers).toHaveLength(7);
+  expect(singapore.mapStickers.some(({ name }) => name.includes("Cache"))).toBe(
+    true
+  );
+  const selection = complete(
+    singapore,
+    createSouvenirSelection(sources, sources.indexOf(singapore))
+  );
+  expect(isSouvenirSelectionComplete(singapore, selection)).toBe(true);
+  expect(
+    canAdd(FENNEC_FOX_ID, getSouvenirStickers(singapore, selection))
+  ).not.toThrow();
 });
 
 test("a crafted source needs two teams, an autograph and a map", () => {
