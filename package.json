@@ -37,7 +37,7 @@
     "country-flag-icons": "^1.6.20",
     "dotenv": "^18.0.10",
     "hash-object": "^5.1.0",
-    "hono": "^4.13.24",
+    "hono": "^4.13.26",
     "isbot": "^5.2.5",
     "lz-string": "^1.5.0",
     "prisma": "^7.10.1",
@@ -48,7 +48,7 @@
     "remix-auth": "^5.2.0",
     "remix-utils": "^10.0.1",
     "steamapi": "^3.1.5",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
