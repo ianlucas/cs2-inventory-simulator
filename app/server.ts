@@ -21,6 +21,7 @@ export default await createHonoServer({
   // Translation files are built with .br and .gz siblings.
   serveStaticOptions: { publicAssets: { precompressed: true } },
   beforeAll(app) {
+    app.get("/api/unlock-feed.data", (c) => c.body(null, 404));
     app.use(compress());
     app.use(
       "/translations/*",

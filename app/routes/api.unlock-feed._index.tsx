@@ -19,6 +19,8 @@ const HEARTBEAT_INTERVAL_MS = 30_000;
 
 const RECONNECT_DELAY_MS = 5_000;
 
+const MAX_UNREAD_CHUNKS = 100;
+
 export const loader = api(async ({ request }: Route.LoaderArgs) => {
   await middleware(request);
   const userId = await getUserIdFromRequest(request);
@@ -29,38 +31,60 @@ export const loader = api(async ({ request }: Route.LoaderArgs) => {
     throw notFound;
   }
   const encoder = new TextEncoder();
-  let close = () => {};
-  const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
-      const send = (chunk: string) => controller.enqueue(encoder.encode(chunk));
-      const unsubscribe = unlockFeed.subscribe((event) =>
-        send(`data: ${JSON.stringify(event)}\n\n`)
-      );
-      const heartbeat = setInterval(
-        () => send(": heartbeat\n\n"),
-        HEARTBEAT_INTERVAL_MS
-      );
-      let closed = false;
-      close = () => {
-        if (closed) {
+  let started = false;
+  let close: (error?: Error) => void = () => {};
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        if (started) {
           return;
         }
-        closed = true;
-        unsubscribe();
-        clearInterval(heartbeat);
-        try {
+        started = true;
+        if (request.signal.aborted) {
           controller.close();
-        } catch {
-          // Already closed by a cancelled stream.
+          return;
         }
-      };
-      request.signal.addEventListener("abort", close);
-      send(`retry: ${RECONNECT_DELAY_MS}\n\n`);
+        const send = (chunk: string) => {
+          if ((controller.desiredSize ?? 0) < -MAX_UNREAD_CHUNKS) {
+            close(new Error("Unlock feed client stopped reading."));
+            return;
+          }
+          controller.enqueue(encoder.encode(chunk));
+        };
+        const unsubscribe = unlockFeed.subscribe((event) =>
+          send(`data: ${JSON.stringify(event)}\n\n`)
+        );
+        const heartbeat = setInterval(
+          () => send(": heartbeat\n\n"),
+          HEARTBEAT_INTERVAL_MS
+        );
+        let closed = false;
+        close = (error) => {
+          if (closed) {
+            return;
+          }
+          closed = true;
+          unsubscribe();
+          clearInterval(heartbeat);
+          try {
+            if (error !== undefined) {
+              controller.error(error);
+            } else {
+              controller.close();
+            }
+          } catch {
+            // Already closed by a cancelled stream.
+          }
+        };
+        request.signal.addEventListener("abort", () => close());
+        send(`retry: ${RECONNECT_DELAY_MS}\n\n`);
+      },
+      cancel() {
+        close();
+      }
     },
-    cancel() {
-      close();
-    }
-  });
+    { highWaterMark: 0 }
+  );
   return new Response(stream, {
     headers: {
       "Cache-Control": "no-cache",
