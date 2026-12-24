@@ -56,7 +56,7 @@ jobs:
           ")
 
           rm package-lock.json
-          npm install
+          npm install --min-release-age=7 --min-release-age-exclude="@ianlucas/*"
           echo "has_changes=true" >> $GITHUB_OUTPUT
           echo "title=$TITLE" >> $GITHUB_OUTPUT
 
@@ -66,13 +66,11 @@ jobs:
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config --global user.name "github-actions[bot]"
 
-      - name: Handle existing branch
+      - name: Delete existing branch
         if: steps.upgrade.outputs.has_changes == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.REPO_TOKEN }}
         run: |
           if git ls-remote --exit-code --heads origin update-dependencies > /dev/null 2>&1; then
-            gh pr close update-dependencies --delete-branch || true
+            git push origin --delete update-dependencies
           fi
 
       - name: Commit and push changes
