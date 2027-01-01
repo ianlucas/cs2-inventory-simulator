@@ -38,7 +38,7 @@
     "dotenv": "^18.0.10",
     "hash-object": "^5.1.0",
     "hono": "^4.13.28",
-    "isbot": "^5.2.6",
+    "isbot": "^5.2.7",
     "lz-string": "^1.5.0",
     "prisma": "^7.10.1",
     "react": "^19.3.1",
@@ -67,7 +67,7 @@
     "terser": "^5.51.4",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "engines": {
